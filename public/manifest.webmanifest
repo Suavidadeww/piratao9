@@ -1,0 +1,23 @@
+{
+  "name": "Piratao9 • Filmes e séries",
+  "short_name": "Piratao9",
+  "lang": "pt-BR",
+  "id": "/",
+  "scope": "/",
+  "description": "Explore filmes e séries, organize sua lista e acompanhe os próximos episódios.",
+  "categories": ["entertainment"],
+  "orientation": "any",
+  "shortcuts": [
+    { "name": "Buscar no catálogo", "url": "/buscar" },
+    { "name": "Minha lista", "url": "/minha-lista" }
+  ],
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

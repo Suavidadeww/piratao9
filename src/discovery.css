@@ -1,0 +1,352 @@
+.genres {
+  margin-left: auto;
+}
+.search input {
+  font-weight: 450;
+}
+#suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(360px, 90vw);
+  max-height: 54vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  background: var(--color-paper-2);
+  border: 1px solid var(--color-rule);
+  border-radius: 16px;
+  box-shadow: 0 16px 40px var(--shadow);
+}
+#suggestions li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#suggestions li[aria-selected='true'],
+#suggestions li:hover {
+  background: var(--color-paper-3);
+}
+#suggestions img {
+  width: 36px;
+  aspect-ratio: 2/3;
+  border-radius: 4px;
+}
+#suggestions small {
+  display: block;
+  color: var(--color-muted);
+  margin-top: 4px;
+  font-weight: 450;
+}
+@media (max-width: 979px) {
+  header:not(.searching) .search,
+  .searching .brand,
+  .searching .genres {
+    display: none;
+  }
+  .searching .search {
+    width: 100%;
+    background: var(--color-paper-2);
+    border-color: var(--color-muted);
+  }
+  .searching .search input {
+    display: block;
+  }
+  .searching #suggestions {
+    width: 100%;
+  }
+  .bottom a {
+    min-height: 44px;
+  }
+  html {
+    scroll-padding-bottom: 90px;
+  }
+}
+@media (min-width: 980px) and (max-width: 1199px) {
+  .top,
+  .top .desktop {
+    gap: 16px;
+    font-size: 0.875rem;
+  }
+  .top .brand {
+    width: 140px;
+  }
+  .top .search {
+    padding-right: 8px;
+    font-size: 0.81rem;
+    width: 208px;
+  }
+  .saved {
+    gap: 4px;
+  }
+}
+@media (min-width: 980px) and (max-width: 1079px) {
+  .top .desktop,
+  .top {
+    gap: 12px;
+  }
+  .top .search {
+    width: 200px;
+    max-width: 216px;
+  }
+  .top .brand {
+    width: 132px;
+  }
+  .top .search button {
+    width: 32px;
+  }
+}
+@media (min-width: 1200px) and (max-width: 1319px) {
+  .top,
+  .top .desktop {
+    gap: 20px;
+    font-size: 0.94rem;
+  }
+  .brand {
+    width: 164px;
+  }
+}
+@media (max-width: 359px) {
+  .bottom a {
+    font-size: 0.63rem;
+  }
+}
+.switcher {
+  gap: 12px;
+}
+.rotation {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--color-ink-2);
+}
+.rotation:hover {
+  color: var(--color-focus);
+}
+.arrows {
+  margin-left: 8px;
+}
+.shelf-heading,
+.tools,
+.filter-link,
+.scroll-buttons,
+.pagination,
+.filters {
+  display: flex;
+  align-items: center;
+}
+.shelf-heading {
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tools {
+  gap: 16px;
+  flex-shrink: 0;
+}
+.filter-link {
+  min-height: 36px;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 550;
+  color: var(--color-ink-2);
+}
+.filter-link:hover,
+.reset:hover {
+  color: var(--color-focus);
+}
+.scroll-buttons {
+  gap: 8px;
+}
+.scroll-buttons button,
+.pagination button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-rule);
+  border-radius: 50%;
+  background: var(--color-paper-2);
+}
+.scroll-buttons button:disabled,
+.pagination button:disabled {
+  color: var(--color-muted);
+  background: var(--color-paper);
+  cursor: default;
+}
+.scroll-buttons button:enabled:hover,
+.pagination button:enabled:hover {
+  background: var(--color-paper-3);
+}
+.pagination button[aria-current='page'] {
+  background: var(--color-action);
+  color: var(--color-ink);
+}
+.pagination {
+  justify-content: center;
+  gap: clamp(4px, 1vw, 12px);
+  margin: 40px auto 0;
+}
+.hint {
+  margin: -8px 0 16px;
+  font-size: 0.9rem;
+}
+.empty-row {
+  border-top: 1px solid var(--color-rule);
+  padding: 16px 0;
+  color: var(--color-muted);
+  line-height: 1.8;
+}
+.empty-row a,
+.reset {
+  color: var(--link);
+  font-weight: 550;
+}
+.empty-row a {
+  display: inline-block;
+  margin-inline-start: 4px;
+}
+.category-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr));
+  gap: 12px;
+}
+.category-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--color-paper-2);
+  border-radius: var(--radius);
+  padding: 20px;
+  font-weight: 550;
+}
+.category-links svg {
+  color: var(--link);
+}
+.category-links a:hover {
+  background: var(--color-paper-3);
+}
+.filters {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+.filters select {
+  flex: 1;
+  min-width: 148px;
+  max-width: 240px;
+  font-size: 0.875rem;
+  border-color: var(--color-muted);
+}
+.filters .reset {
+  min-height: 44px;
+  font-size: 0.9rem;
+}
+.cover {
+  position: relative;
+}
+.play-overlay {
+  position: absolute;
+  left: 12px;
+  bottom: 16px;
+  filter: drop-shadow(0 2px 8px var(--shadow));
+}
+progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 6px;
+  accent-color: var(--color-accent);
+  background: var(--color-muted);
+}
+progress::-webkit-progress-value {
+  background: var(--color-accent);
+}
+progress::-webkit-progress-bar {
+  background: var(--color-muted);
+}
+.card h3 {
+  line-height: 1.34;
+}
+@media (max-width: 979px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .filters select {
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .filters svg {
+    display: none;
+  }
+}
+@media (max-width: 639px) {
+  .filters select {
+    padding: 8px;
+    font-size: 0.8rem;
+  }
+  .shelf-heading h2 {
+    font-size: 1.05rem;
+    gap: 8px;
+    line-height: 1.35;
+  }
+  .shelf-heading h2 svg {
+    width: 21px;
+  }
+  .tools {
+    gap: 8px;
+  }
+  .tools .all {
+    gap: 0;
+    font-size: 0.78rem;
+  }
+  .scroll-buttons,
+  .filter-link span {
+    display: none;
+  }
+  .filter-link {
+    justify-content: center;
+    min-width: 36px;
+  }
+  .category-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .category-links a {
+    padding: 12px;
+    font-size: 0.86rem;
+    overflow-wrap: anywhere;
+  }
+  .category-links a svg {
+    flex-shrink: 0;
+  }
+  .switcher {
+    padding-right: 48px;
+  }
+}
+@media (min-width: 640px) {
+  .pagination button {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-width: 359px) {
+  .category-links a {
+    font-size: 0.8rem;
+  }
+  .category-links svg {
+    display: none;
+  }
+}

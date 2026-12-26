@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env*
+!.env.example
+supabase/.temp/
+.hallmark/
+playwright-report/
+test-results/
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+.vscode/
+*.zip
+
+Piratao9-Lighthouse-*.html
