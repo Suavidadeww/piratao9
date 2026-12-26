@@ -1,0 +1,79 @@
+import { test, expect } from '@playwright/test'
+import { createHash } from 'node:crypto'
+import codec from 'bencode'
+import catalog from '../src/modules/catalog.json' with { type: 'json' }
+test.use({ baseURL: 'http://127.0.0.1:4200' })
+test('WebTorrent exige consentimento, lê vídeo autorizado e desconecta', async ({ page }) => {
+  const item = catalog.find((t) => t.kind === 'filme')!
+  const base = 'https://project.supabase.co/storage/v1/object/public/media/'
+  const source = {
+    id: 'p2p',
+    provider: 'torrent',
+    url: base + 'demo.torrent',
+    position: 0,
+    authorized: true,
+    available: true,
+    rights: 'Própria',
+    status: 'publicado',
+    quality: 'SD',
+    language: 'pt-BR',
+  }
+  const video = Buffer.from(
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d')!
+      const stream = canvas.captureStream(15)
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' })
+      const done = new Promise<Blob>(
+        (resolve) => (recorder.ondataavailable = (e) => resolve(e.data)),
+      )
+      recorder.start()
+      for (let i = 0; i < 10; i++) {
+        ctx.fillStyle = i % 2 ? 'black' : 'white'
+        ctx.fillRect(0, 0, 300, 150)
+        await new Promise((r) => setTimeout(r, 70))
+      }
+      recorder.stop()
+      stream.getTracks().forEach((t) => t.stop())
+      return Array.from(new Uint8Array(await (await done).arrayBuffer()))
+    }),
+  )
+  const torrent = codec.encode({
+    info: {
+      name: 'demo.webm',
+      length: video.length,
+      'piece length': 1048576,
+      pieces: createHash('sha1').update(video).digest(),
+    },
+    'url-list': [base + 'demo.webm'],
+  })
+  let downloads = 0
+  await page.route('https://project.supabase.co/**', async (r) => {
+    const path = new URL(r.request().url()).pathname
+    if (path.endsWith('/titles')) return r.fulfill({ json: [{ ...item, main_source: source.url }] })
+    if (path.endsWith('/players')) return r.fulfill({ json: [source] })
+    if (path.endsWith('.torrent')) {
+      downloads++
+      return r.fulfill({ body: Buffer.from(torrent) })
+    }
+    if (path.endsWith('.webm'))
+      return r.fulfill({
+        status: 206,
+        body: video,
+        headers: { 'Content-Range': 'bytes 0-' + (video.length - 1) + '/' + video.length },
+      })
+    return r.fulfill({ json: [] })
+  })
+  await page.goto('/titulo/' + item.id + '/assistir')
+  await expect(page.getByText('Aceitar e conectar')).toBeVisible()
+  expect(downloads).toBe(0)
+  await page.getByText('Aceitar e conectar').click()
+  await expect(page.getByText('WebTorrent conectado')).toBeVisible({ timeout: 12000 })
+  expect(downloads).toBe(1)
+  await page.locator('video').evaluate((v: HTMLVideoElement) => v.play())
+  await expect
+    .poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => v.currentTime))
+    .toBeGreaterThan(0)
+  await page.getByText('Desconectar').click()
+  await expect(page.locator('video')).toHaveCount(0)
+})

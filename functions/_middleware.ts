@@ -114,7 +114,7 @@ export async function onRequest({ env, request, next }: Context) {
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
   headers.set(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' https://www.youtube.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://iframe.mediadelivery.net https://*.googlesyndication.com https://*.doubleclick.net; connect-src 'self' https://*.supabase.co https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'self'; script-src 'self' https://www.youtube.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' blob: https://*.supabase.co; worker-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://iframe.mediadelivery.net https://*.googlesyndication.com https://*.doubleclick.net; connect-src 'self' wss://tracker.openwebtorrent.com https://*.supabase.co https://*.googlesyndication.com https://*.doubleclick.net https://*.googleadservices.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
   )
   if (!meta.index || u.search) headers.set('X-Robots-Tag', 'noindex, nofollow')
   for (const k of ['content-length', 'etag', 'content-encoding']) headers.delete(k)

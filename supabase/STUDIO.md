@@ -9,6 +9,8 @@
 
 ## Players
 
+Use o atalho Players na linha do filme, série ou episódio e clique em Cadastrar. O destino já vem preenchido. Repita para adicionar outras fontes. A aba Players também permite consultar o conjunto completo.
+
 Escolha o filme, série ou episódio no campo Destino. Preencha nome, idioma, qualidade, ordem, tipo e URL. Informe apenas um resumo público da autorização. Nunca inclua contratos, tokens nem dados pessoais. Marque a autorização somente depois de verificar a licença. Disponível e Publicado devem estar ativos para disponibilizar a fonte. Um administrador pode testar fontes autorizadas em rascunho pelo ícone de reprodução. A seleção de Principal substitui a anterior no mesmo destino em uma transação. Se nenhuma estiver marcada, a primeira fonte disponível na ordem será selecionada.
 
 O responsável pela publicação deve confirmar direitos territoriais, permissão de incorporação e vigência. Desmarque a autorização ou a disponibilidade ao perder os direitos. A integração não verifica contratos automaticamente. Não publique arquivos privados em buckets públicos.
@@ -16,6 +18,7 @@ O responsável pela publicação deve confirmar direitos territoriais, permissã
 | Fonte | Formato permitido |
 | --- | --- |
 | MP4, HLS e legenda VTT | https://REF.supabase.co/storage/v1/object/public/BUCKET/arquivo.mp4 ou .m3u8 ou .vtt |
+| WebTorrent | Arquivo .torrent público de até 2 MiB ou URL HTTPS de um .torrent público do Supabase Storage |
 | YouTube | https://www.youtube.com/watch?v=ID ou https://youtu.be/ID ou https://www.youtube-nocookie.com/embed/ID |
 | Vimeo | https://vimeo.com/ID ou https://player.vimeo.com/video/ID |
 | Bunny Stream | https://iframe.mediadelivery.net/embed/BIBLIOTECA/UUID |
@@ -24,6 +27,14 @@ O responsável pela publicação deve confirmar direitos territoriais, permissã
 Os buckets de imagens do app não aceitam vídeo. Use um bucket de mídia próprio com escrita administrativa, CORS adequado, MIME correto e suporte a requisições por intervalos. Para HLS hospede manifesto, variantes e segmentos na mesma origem. Não use segredos de acesso em URLs. Para novos domínios atualize em conjunto src/services/sources.ts, a constraint valid_source em uma migration e public/_headers. Verifique a [diretiva frame-src](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/frame-src).
 
 Video.js carrega sob demanda para MP4 nos navegadores compatíveis. O HLS usa reprodução nativa ou HLS.js com seletor de variantes. Em foco, use K para pausa, J e L para saltos, M para som e F para tela cheia. Picture-in-picture, legendas, qualidade, velocidade e acesso ao progresso dependem do dispositivo e do provedor. O iframe autorizado mantém seus próprios controles. Links oficiais abrem outra aba. A retomada fica no dispositivo. Trailers oficiais usam a rota separada /titulo/ID/trailer. O TMDB fornece metadados, sem criar players.
+
+## WebTorrent
+
+Use exclusivamente vídeo com permissão explícita de compartilhamento P2P. O painel permite enviar um manifesto público ao bucket p9-torrents ao salvar uma fonte disponível e publicada. O manifesto contém metadados e referências, sem o vídeo. Não inclua dados privados. Para retirar o arquivo de circulação no Storage, remova também o objeto correspondente no bucket após desvincular todas as fontes que o utilizam.
+
+O leitor aceita torrents públicos v1 com um único MP4 ou WebM, blocos de 16 KiB a 8 MiB e codecs compatíveis com o navegador. Mantenha uma fonte ativa. O manifesto deve incluir o tracker wss://tracker.openwebtorrent.com com participantes WebRTC ou uma web seed HTTPS apontando diretamente para um MP4 ou WebM público do Supabase Storage. Outras origens são descartadas. Links magnet, trackers privados, pacotes de episódios e pares exclusivamente TCP ou UDP não são compatíveis.
+
+O visitante escolhe se deseja participar da rede. A reprodução exige HTTPS ou localhost, service worker e transferência de ReadableStream. Se houver uma atualização da PWA pendente, use Atualizar aplicativo antes de testar. O vídeo é lido em janelas de memória, sem armazenamento offline. Ofereça uma fonte alternativa para navegadores incompatíveis. Ao atualizar a biblioteca, valide a integração com a versão usada do armazenamento em memória. A distribuição ESM de navegador do WebTorrent 3.0.21 e a licença estão em src/vendor/webtorrent.
 
 ## Métricas e publicação
 

@@ -128,9 +128,12 @@ export default function Legal({ path }: { path: keyof typeof policies }) {
           <h2>Parceiros e publicidade opcional</h2>
           <p>
             Cloudflare e Supabase processam solicitações de hospedagem, banco de dados e segurança.
-            Provedores de imagens e de vídeo, como TMDB, YouTube e Vimeo, podem receber dados
-            técnicos, como IP e navegador, quando os recursos são carregados. Alguns fornecedores
-            operam fora do Brasil. Sites externos aplicam suas próprias políticas.
+            No WebTorrent, somente após você aceitar, outros participantes e o rastreador podem ver
+            seu IP e identificar o vídeo. Seu dispositivo pode enviar partes do vídeo durante a
+            sessão. Troque de fonte ou encerre o player para sair da rede. Provedores de imagens e
+            de vídeo, como TMDB, YouTube e Vimeo, podem receber dados técnicos, como IP e navegador,
+            quando os recursos são carregados. Alguns fornecedores operam fora do Brasil. Sites
+            externos aplicam suas próprias políticas.
           </p>
           <p>
             O Google AdSense, quando habilitado, exige sua permissão nesta versão. Saiba{' '}

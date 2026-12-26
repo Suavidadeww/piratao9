@@ -62,7 +62,7 @@ export type Records = {
   content_genres: Row & Reference & { genre_id: string; position: number }
   trailers: Media & { uploaded_on: string | null; youtube_id: string; label: string | null }
   players: Media & {
-    provider: 'mp4' | 'hls' | 'youtube' | 'vimeo' | 'iframe' | 'external'
+    provider: 'mp4' | 'torrent' | 'hls' | 'youtube' | 'vimeo' | 'iframe' | 'external'
     language: string
     quality: string
     sort_order: number

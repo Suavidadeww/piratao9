@@ -126,6 +126,8 @@ it('restringe rascunhos e alterações aos administradores da tabela de acesso r
     await db.exec(readFileSync('supabase/migrations/20261222023500_monetization.sql', 'utf8'))
     await db.exec(readFileSync('supabase/migrations/20261222025000_public_seo.sql', 'utf8'))
     await db.exec(readFileSync('supabase/migrations/20261226031012_catalog_arrivals.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261226031902_torrent_player.sql', 'utf8'))
+    await db.exec(readFileSync('supabase/migrations/20261226031959_torrent_storage.sql', 'utf8'))
     await db.exec(
       'update public.advertisements set reviewed=true, impression_limit=2,click_limit=2;set role anon',
     )

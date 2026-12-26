@@ -87,6 +87,18 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
   await page.locator('.studio nav').getByText('Dashboard').click()
   await page.setViewportSize({ width: 1280, height: 860 })
+  await page
+    .locator('.studio nav')
+    .getByText(current.kind === 'filme' ? 'Filmes' : 'Séries', { exact: true })
+    .click()
+  await page.getByRole('button', { name: 'Players de ' + current.title }).click()
+  await page.getByRole('button', { name: 'Cadastrar', exact: true }).click()
+  await expect(page.getByLabel('Destino')).toHaveValue(
+    (current.kind === 'filme' ? 'movie_id:' : 'series_id:') + current.id,
+  )
+  await page.getByRole('combobox', { name: 'Tipo', exact: true }).selectOption('torrent')
+  await expect(page.locator('input[name=manifest]')).toBeVisible()
+  await page.locator('.studio nav').getByText('Dashboard').click()
   await page.getByText('Importar do TMDB').click()
   await page.getByLabel('Nome ou ID do TMDB').fill('Teste')
   await page.getByRole('button', { name: 'Pesquisar', exact: true }).last().click()

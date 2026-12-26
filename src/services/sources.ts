@@ -4,6 +4,7 @@ export type Source = Records['players']
 export const providers = {
   mp4: 'MP4',
   hls: 'HLS',
+  torrent: 'WebTorrent (.torrent)',
   youtube: 'YouTube',
   vimeo: 'Vimeo',
   iframe: 'Bunny Stream',
@@ -15,6 +16,11 @@ export function allowed(provider: string, raw: string) {
     const u = new URL(raw)
     if (u.protocol !== 'https:' || u.port || u.username || u.password) return false
     switch (provider) {
+      case 'torrent':
+        return /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/[\w/-]+[\w.-]*\.torrent$/.test(
+          raw,
+        )
+      case 'webm':
       case 'mp4':
       case 'hls':
       case 'vtt':

@@ -187,6 +187,7 @@ function Dashboard({ titles, edit }: Props) {
 }
 export default function Studio(props: Props) {
   const [page, go] = useState<keyof typeof pages>('dashboard')
+  const [destination, target] = useState('')
   const [importing, show] = useState(false)
   const [error, fail] = useState('')
   const [version, bump] = useState(0)
@@ -202,6 +203,7 @@ export default function Studio(props: Props) {
                 key={key}
                 aria-current={page === key ? 'page' : undefined}
                 onClick={() => {
+                  target('')
                   go(key)
                   show(false)
                   bump((x) => x + 1)
@@ -248,13 +250,31 @@ export default function Studio(props: Props) {
         {page === 'dashboard' ? (
           <Dashboard key={version} {...props} />
         ) : (
-          <Manager key={page + version} {...props} table={page} />
+          <Manager
+            key={page + version}
+            {...props}
+            table={page}
+            destination={destination}
+            manage={(value) => {
+              target(value)
+              go('players')
+              show(false)
+              bump((x) => x + 1)
+            }}
+          />
         )}
       </div>
     </div>
   )
 }
-function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
+function Manager({
+  table,
+  titles,
+  refresh,
+  edit,
+  destination,
+  manage,
+}: Props & { table: Table; destination: string; manage: (value: string) => void }) {
   const [rows, set] = useState<Row[]>([])
   const [refs, options] = useState<Record<string, Options>>({})
   const [term, search] = useState('')
@@ -262,6 +282,7 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
   const [page, go] = useState(1)
   const [ids, pick] = useState<string[]>([])
   const [active, open] = useState<Row | null>()
+  const [torrent, setTorrent] = useState(false)
   const [test, preview] = useState<Asset>()
   const [busy, wait] = useState(false)
   const [loading, load] = useState(true)
@@ -371,8 +392,10 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
       .filter(Boolean)
       .join(' · ')
   }
+  const [owner, ownerId] = destination.split(':')
   const filtered = rows.filter(
     (r) =>
+      (!destination || r[owner] === ownerId) &&
       (!filter || filter === r.status || filter === r.category || filter === String(r.resolved)) &&
       normalize(Object.values(r).join(' ') + ' ' + context(r)).includes(normalize(term)),
   )
@@ -428,6 +451,17 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
   }
   return (
     <>
+      {destination && (
+        <div className="bar mb-4">
+          <strong>
+            Players de{' '}
+            {String((spec.find((f) => f[0] === 'target')?.[2] as Options)?.[destination] ?? '…')}
+          </strong>
+          <button className="btn glass" onClick={() => manage('')}>
+            Ver todos os players
+          </button>
+        </div>
+      )}
       {failure && (
         <p className="error mb-4" role="alert">
           {failure}
@@ -460,6 +494,33 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
             const form = e.currentTarget
             void commit(async () => {
               const row = readForm(form, spec, table)
+              if (table === 'players' && row.provider === 'torrent' && !row.authorized)
+                throw Error('Confirme a licença de distribuição P2P para esta fonte.')
+              const file = (form.elements.namedItem('manifest') as HTMLInputElement | null)
+                ?.files?.[0]
+              const path = file ? crypto.randomUUID() + '.torrent' : ''
+              const bucket = database().storage.from('p9-torrents')
+              let manifest: Uint8Array | undefined
+              if (file) {
+                if (
+                  row.provider !== 'torrent' ||
+                  file.size > 2097152 ||
+                  row.status !== 'publicado' ||
+                  !row.available
+                )
+                  throw Error(
+                    'O envio é público. Selecione Publicado e Disponível e use um .torrent de até 2 MB.',
+                  )
+                const { prepareTorrent } = await import('../services/torrent')
+                try {
+                  manifest = prepareTorrent(new Uint8Array(await file.arrayBuffer())).bytes
+                } catch {
+                  throw Error(
+                    'Torrent incompatível. Use um vídeo único MP4/WebM com tracker autorizado ou fonte HTTPS do Supabase.',
+                  )
+                }
+                row.url = bucket.getPublicUrl(path).data.publicUrl
+              }
               if (
                 table === 'players' &&
                 (!allowed(String(row.provider), String(row.url)) ||
@@ -468,15 +529,26 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
                 throw Error('URL não permitida para este provedor. Revise o formato e o domínio.')
               if (table === 'players' && row.status === 'publicado' && !row.authorized)
                 throw Error('Confirme a autorização da fonte antes de publicar.')
+              if (manifest) {
+                const { error } = await bucket.upload(path, manifest, {
+                  contentType: 'application/x-bittorrent',
+                })
+                if (error) throw Error('Falha ao enviar o arquivo .torrent. Verifique o Storage.')
+              }
               const db = database().from(table)
-              await (
-                active
-                  ? db.update(row as Partial<Records[Table]>).eq('id', active.id)
-                  : db.insert(row)
-              )
-                .select('id')
-                .single()
-                .throwOnError()
+              try {
+                await (
+                  active
+                    ? db.update(row as Partial<Records[Table]>).eq('id', active.id)
+                    : db.insert(row)
+                )
+                  .select('id')
+                  .single()
+                  .throwOnError()
+              } catch (err) {
+                if (manifest) await bucket.remove([path])
+                throw err
+              }
             })
           }}
         >
@@ -507,17 +579,45 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
           {table === 'players' && (
             <p className="col-span-full muted">
               MP4, M3U8 e VTT usam URLs HTTPS de arquivos públicos do Supabase Storage. Para
-              incorporar, use YouTube, Vimeo ou Bunny Stream. Cadastre somente fontes licenciadas.
+              incorporar, use YouTube, Vimeo ou Bunny Stream. WebTorrent aceita URL pública do
+              Supabase Storage de um arquivo .torrent com um vídeo MP4 ou WebM. Exige autorização
+              para distribuição P2P e uma fonte HTTPS ou tracker compatível. Para exibir a fonte,
+              marque Disponível, confirme os direitos e escolha Publicado.
             </p>
           )}
+          {table === 'players' && torrent && (
+            <label className="col-span-full">
+              Arquivo .torrent público (opcional, até 2 MB)
+              <input type="file" name="manifest" accept=".torrent,application/x-bittorrent" />
+              <span className="muted">
+                O arquivo substitui a URL ao salvar. Envie somente metadados liberados para
+                distribuição pública. Para rascunhos, informe uma URL.
+              </span>
+            </label>
+          )}
           {spec.map(([key, name, type, optional]) => {
-            const value = initial(active ?? undefined, key)
-            const props = { name: key, defaultValue: String(value), required: !optional }
+            const value =
+              key === 'target' && destination && !active
+                ? destination
+                : initial(active ?? undefined, key)
+            const props = {
+              name: key,
+              defaultValue: String(value),
+              required: !optional && !(key === 'url' && torrent),
+            }
             return (
               <label key={key}>
                 {name}
                 {typeof type === 'object' ? (
-                  <select {...props}>
+                  <select
+                    {...props}
+                    onChange={
+                      key === 'provider'
+                        ? (e) => setTorrent(e.target.value === 'torrent')
+                        : undefined
+                    }
+                    key={key === 'target' ? Object.keys(type).length : key}
+                  >
                     <option value="">Selecione</option>
                     {Object.entries(type).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -595,6 +695,7 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
               <button
                 className="btn primary"
                 onClick={() => {
+                  setTorrent(false)
                   open(null)
                   tell('')
                   fail('')
@@ -680,6 +781,26 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
                       : ''}
                     {table === 'players' && (!r.authorized || !r.available) ? ' · Bloqueado' : ''}
                   </small>
+                  {(catalog || table === 'episodes') && (
+                    <button
+                      title="Gerenciar players"
+                      aria-label={'Players de ' + name}
+                      onClick={() =>
+                        manage(
+                          (table === 'movies'
+                            ? 'movie_id'
+                            : table === 'series'
+                              ? 'series_id'
+                              : 'episode_id') +
+                            ':' +
+                            r.id,
+                        )
+                      }
+                    >
+                      <MonitorPlay size={18} />
+                      <span className="text-xs">Players</span>
+                    </button>
+                  )}
                   {table === 'players' && cleared(r as Asset) && (
                     <button title="Testar fonte" onClick={() => preview(r as Asset)}>
                       <Play size={18} />
@@ -696,7 +817,10 @@ function Manager({ table, titles, refresh, edit }: Props & { table: Table }) {
                             titles.find((t) => t.id === r.id)!,
                             table === 'series',
                           )
-                        else open(r)
+                        else {
+                          setTorrent(r.provider === 'torrent')
+                          open(r)
+                        }
                       }}
                     >
                       <Pencil size={18} />

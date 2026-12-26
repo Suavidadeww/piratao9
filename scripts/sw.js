@@ -28,6 +28,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request,
     url = new URL(request.url)
   if (
+    url.pathname.startsWith('/_p9_stream/') ||
     request.method !== 'GET' ||
     url.origin !== self.location.origin ||
     request.headers.has('authorization') ||

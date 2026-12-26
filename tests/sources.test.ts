@@ -11,6 +11,11 @@ it('confere domínios, protocolos e formatos antes de incorporar', () => {
   ])
     expect(allowed('youtube', raw)).toBe(false)
   expect(allowed('youtube', 'https://youtu.be/abcdefghijk')).toBe(true)
+  const manifest = 'https://project.supabase.co/storage/v1/object/public/media/demo.torrent'
+  expect(allowed('torrent', manifest)).toBe(true)
+  expect(allowed('torrent', manifest + '?url=other')).toBe(false)
+  expect(allowed('torrent', 'magnet:?xt=invalid')).toBe(false)
+  expect(allowed('torrent', manifest.replace('supabase.co', 'supabase.co.example.org'))).toBe(false)
   expect(allowed('vimeo', 'https://vimeo.com/12345')).toBe(true)
   expect(allowed('iframe', 'https://example.org/embed/1')).toBe(false)
   expect(allowed('external', 'https://www.netflix.com.evil.test/1')).toBe(false)

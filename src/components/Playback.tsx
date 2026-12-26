@@ -40,6 +40,8 @@ export function Engine({
   const hls = useRef<Hls | null>(null)
   const { provider, url, subtitles } = source
   const valid = cleared(source)
+  const [accepted, consent] = useState(false)
+  const [connecting, connect] = useState(false)
   useEffect(() => {
     const container = host.current
     if (!container || !valid) return
@@ -148,7 +150,33 @@ export function Engine({
         e.stopPropagation()
       }
       node.onkeydown = hotkeys
-      if (provider === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
+      if (provider === 'torrent') {
+        const controller = new AbortController()
+        const timeout = setTimeout(unavailable, 45000)
+        function unavailable() {
+          if (controller.signal.aborted) return
+          bad()
+          controller.abort()
+        }
+        video.onerror = unavailable
+        video.addEventListener(
+          'loadedmetadata',
+          () => {
+            clearTimeout(timeout)
+            connect(false)
+          },
+          { signal: controller.signal },
+        )
+        controller.signal.addEventListener('abort', () => clearTimeout(timeout))
+        dispose = () => controller.abort()
+        window.addEventListener('pagehide', dispose, { signal: controller.signal })
+        try {
+          const { playTorrent } = await import('../services/torrent')
+          if (alive) await playTorrent(video, url, controller.signal, unavailable)
+        } catch {
+          unavailable()
+        }
+      } else if (provider === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
         const { default: Hls } = await import('hls.js')
         if (!alive) return
         if (!Hls.isSupported()) return bad()
@@ -207,8 +235,41 @@ export function Engine({
       container.onkeydown = null
       container.replaceChildren()
     }
-  }, [provider, url, valid, item, episode, record, start, preview, source.language, subtitles])
+  }, [
+    accepted,
+    provider,
+    url,
+    valid,
+    item,
+    episode,
+    record,
+    start,
+    preview,
+    source.language,
+    subtitles,
+  ])
   if (!valid) return <Failure />
+  if (provider === 'torrent' && !accepted)
+    return (
+      <div className="my-5 rounded-xl bg-[#15151b] p-5">
+        <h2>Reproduzir com WebTorrent</h2>
+        <p className="muted my-4">
+          Ao conectar, seu IP pode ficar visível para outros participantes e para o rastreador. Seu
+          dispositivo poderá enviar partes deste vídeo e consumir dados, mesmo em pausa. Para sair
+          da rede, desconecte ou troque de player.
+        </p>
+        <button
+          className="btn primary"
+          onClick={() => {
+            fail(false)
+            connect(true)
+            consent(true)
+          }}
+        >
+          Aceitar e conectar
+        </button>
+      </div>
+    )
   if (provider === 'external')
     return (
       <a className="btn primary my-4 w-fit" href={url} target="_blank" rel="noopener noreferrer">
@@ -247,6 +308,18 @@ export function Engine({
         className="my-4 bg-black"
         hidden={failed}
       />
+      {provider === 'torrent' && (
+        <div className="flex gap-3 items-center flex-wrap my-3">
+          {!failed && (
+            <span role="status">
+              {connecting ? 'Buscando fontes WebTorrent…' : 'WebTorrent conectado'}
+            </span>
+          )}
+          <button className="btn glass" onClick={() => consent(false)}>
+            {failed ? 'Voltar' : 'Desconectar'}
+          </button>
+        </div>
+      )}
       {failed ? (
         <Failure />
       ) : (

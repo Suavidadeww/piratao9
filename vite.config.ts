@@ -19,12 +19,27 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [
       react(),
+      {
+        name: 'piratao9-dev-stream',
+        configureServer(server) {
+          server.middlewares.use('/p9-dev-stream.js', (_, res) => {
+            res.setHeader('Content-Type', 'text/javascript')
+            res.end(
+              "self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))\n" +
+                readFileSync('scripts/torrent-worker.js', 'utf8'),
+            )
+          })
+        },
+      },
       tailwindcss(),
       {
         name: 'piratao9-static-worker',
         apply: 'build',
         generateBundle(_, bundle) {
-          const worker = readFileSync('scripts/sw.js', 'utf8')
+          const worker =
+            readFileSync('scripts/sw.js', 'utf8') +
+            '\n' +
+            readFileSync('scripts/torrent-worker.js', 'utf8')
           const hash = createHash('sha256').update(worker + Object.keys(bundle).sort().join(','))
           for (const name of [
             'offline.html',
