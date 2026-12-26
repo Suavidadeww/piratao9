@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
 import type { Title, Episode } from '../types/title'
+import { isMagnetPath } from '../services/magnet'
 import { useCatalog } from '../hooks/useCatalog'
 import { Player } from './Player'
 import { code } from '../services/guide'
 import { sources, cleared, providers, type Source } from '../services/sources'
 import type Hls from 'hls.js'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, LoaderCircle } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 function Failure() {
@@ -41,7 +42,17 @@ export function Engine({
   const { provider, url, subtitles } = source
   const valid = cleared(source)
   const [accepted, consent] = useState(false)
-  const [connecting, connect] = useState(false)
+  const [ready, setReady] = useState(false)
+  const waiting = provider === 'torrent' && !ready && !failed
+  const [progress, describe] = useState('')
+  const [attempt, retry] = useState(0)
+  function begin() {
+    fail(false)
+    setReady(false)
+    describe('Procurando participantes e carregando o vídeo…')
+    consent(true)
+    retry((n) => n + 1)
+  }
   useEffect(() => {
     const container = host.current
     if (!container || !valid) return
@@ -151,19 +162,34 @@ export function Engine({
       }
       node.onkeydown = hotkeys
       if (provider === 'torrent') {
+        video.preload = 'auto'
         const controller = new AbortController()
-        const timeout = setTimeout(unavailable, 45000)
-        function unavailable() {
-          if (controller.signal.aborted) return
+        let noPeer = false
+        const timeout = setTimeout(
+          () =>
+            unavailable(
+              noPeer
+                ? 'Nenhum participante WebRTC enviou o vídeo em 45 segundos. Tente mais tarde ou escolha outra fonte.'
+                : 'O vídeo não respondeu em 45 segundos. Tente novamente ou escolha outra fonte.',
+            ),
+          45000,
+        )
+        function unavailable(
+          message = 'Não foi possível acessar a fonte. Verifique a conexão ou tente outro player.',
+        ) {
+          if (controller.signal.aborted || !alive) return
+          describe(message)
           bad()
           controller.abort()
         }
-        video.onerror = unavailable
+        video.onerror = () =>
+          unavailable('Falha ao abrir o vídeo. Verifique o formato, o codec e a conexão.')
         video.addEventListener(
-          'loadedmetadata',
+          'canplay',
           () => {
             clearTimeout(timeout)
-            connect(false)
+            setReady(true)
+            describe('WebTorrent conectado')
           },
           { signal: controller.signal },
         )
@@ -172,7 +198,18 @@ export function Engine({
         window.addEventListener('pagehide', dispose, { signal: controller.signal })
         try {
           const { playTorrent } = await import('../services/torrent')
-          if (alive) await playTorrent(video, url, controller.signal, unavailable)
+          if (alive)
+            await playTorrent(
+              video,
+              url,
+              controller.signal,
+              unavailable,
+              (message, waiting = false) => {
+                if (!alive || controller.signal.aborted) return
+                noPeer = waiting
+                describe(message)
+              },
+            )
         } catch {
           unavailable()
         }
@@ -237,6 +274,7 @@ export function Engine({
     }
   }, [
     accepted,
+    attempt,
     provider,
     url,
     valid,
@@ -253,19 +291,18 @@ export function Engine({
     return (
       <div className="my-5 rounded-xl bg-[#15151b] p-5">
         <h2>Reproduzir com WebTorrent</h2>
+        {isMagnetPath(url) && (
+          <p className="mt-3">
+            Este link depende de participantes WebRTC online. Um torrent ativo em aplicativos de
+            computador pode estar indisponível no navegador.
+          </p>
+        )}
         <p className="muted my-4">
           Ao conectar, seu IP pode ficar visível para outros participantes e para o rastreador. Seu
           dispositivo poderá enviar partes deste vídeo e consumir dados, mesmo em pausa. Para sair
           da rede, desconecte ou troque de player.
         </p>
-        <button
-          className="btn primary"
-          onClick={() => {
-            fail(false)
-            connect(true)
-            consent(true)
-          }}
-        >
+        <button className="btn primary" onClick={begin}>
           Aceitar e reproduzir
         </button>
       </div>
@@ -301,21 +338,38 @@ export function Engine({
   return (
     <>
       <div
+        key="media-host"
         ref={host}
         tabIndex={0}
         role="group"
         aria-label="Reprodutor"
         className="my-4 bg-black"
-        hidden={failed}
+        hidden={failed || waiting}
       />
+      {waiting && (
+        <div className="my-4 bg-[#15151B] rounded-xl min-h-48 grid place-items-center p-6 text-center">
+          <div>
+            <LoaderCircle
+              className="motion-safe:animate-spin mx-auto accent mb-3"
+              size={32}
+              aria-hidden="true"
+            />
+            <p role="status" className="font-semibold">
+              {progress}
+            </p>
+            <p className="muted text-sm mt-2">
+              A conexão pode levar até 45 segundos. Se preferir, escolha outra fonte disponível.
+            </p>
+          </div>
+        </div>
+      )}
       {provider === 'torrent' && (
         <div className="flex gap-3 items-center flex-wrap my-3">
-          {!failed && (
-            <span role="status">
-              {connecting
-                ? 'Procurando participantes e carregando o vídeo…'
-                : 'WebTorrent conectado'}
-            </span>
+          {!failed && ready && <span role="status">{progress}</span>}
+          {failed && (
+            <button className="btn primary" onClick={begin}>
+              Tentar novamente
+            </button>
           )}
           <button className="btn glass" onClick={() => consent(false)}>
             {failed ? 'Voltar' : 'Desconectar'}
@@ -324,15 +378,13 @@ export function Engine({
       )}
       {failed ? (
         provider === 'torrent' ? (
-          <p role="alert">
-            Não foi possível iniciar o torrent. Confira se há participantes WebRTC ou uma fonte
-            HTTPS ativa e se o vídeo é MP4 ou WebM. Tente outro player.
-          </p>
+          <p role="alert">{progress}</p>
         ) : (
           <Failure />
         )
       ) : (
-        provider !== 'vimeo' && (
+        provider !== 'vimeo' &&
+        !waiting && (
           <div className="flex gap-4 flex-wrap items-center text-sm muted">
             {levels.length > 1 && (
               <label>

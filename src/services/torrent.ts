@@ -120,10 +120,14 @@ export async function playTorrent(
   video: HTMLVideoElement,
   url: string,
   signal: AbortSignal,
-  fail: () => void,
+  fail: (message?: string) => void,
+  status: (message: string, waiting?: boolean) => void,
 ) {
   const sw = navigator.serviceWorker
-  if (!sw) throw Error()
+  if (!sw)
+    return fail(
+      'Este navegador não permite o serviço de reprodução. Use outro navegador ou player.',
+    )
   if (import.meta.env.DEV) await sw.register('/p9-dev-stream.js')
   else if (!sw.controller) await sw.register('/sw.js')
   const magnet = isMagnetPath(url)
@@ -152,25 +156,23 @@ export async function playTorrent(
     },
     { once: true },
   )
-  client.on('error', fail)
-  client.add(
+  client.on('error', () => fail('A conexão com a rede WebTorrent falhou. Tente outro player.'))
+  const torrent = client.add(
     data.bytes,
     { store: WindowStore, destroyStoreOnDestroy: true, storeCacheSlots: 0, deselect: true },
     ({ files, private: restricted, pieceLength, infoHash }) => {
       if (signal.aborted) return
       const file = files[0]
       const ext = file?.name.split('.').pop()?.toLowerCase()
-      if (
-        restricted ||
-        (magnet && url !== '/webtorrent/' + infoHash) ||
-        pieceLength < 16384 ||
-        pieceLength > 8 * mb ||
-        files.length !== 1 ||
-        !file ||
-        (ext !== 'webm' && ext !== 'mp4') ||
-        !video.canPlayType('video/' + ext)
-      )
-        return fail()
+      if (restricted || (magnet && url !== '/webtorrent/' + infoHash))
+        return fail('Torrent privado ou identificador inválido.')
+      if (pieceLength < 16384 || pieceLength > 8 * mb)
+        return fail('O tamanho dos blocos é incompatível com este player.')
+      if (files.length !== 1 || !file || (ext !== 'webm' && ext !== 'mp4'))
+        return fail('O torrent precisa conter apenas um arquivo MP4 ou WebM.')
+      if (!video.canPlayType('video/' + ext))
+        return fail('Este navegador não oferece suporte ao formato do vídeo.')
+      status('Carregando o vídeo…')
       sw.addEventListener(
         'message',
         (event) => {
@@ -180,7 +182,7 @@ export async function playTorrent(
           try {
             event.ports[0].postMessage(stream, [stream])
           } catch {
-            fail()
+            fail('O navegador não permite transmitir o vídeo para o player.')
           }
         },
         { signal },
@@ -190,4 +192,19 @@ export async function playTorrent(
       void video.play().catch(() => {})
     },
   )
+  if (magnet) {
+    let connected = false
+    const update = (text: string, waiting = false) => {
+      if (!signal.aborted && video.readyState === 0) status(text, waiting)
+    }
+    torrent.on('trackerAnnounce', () => {
+      if (!connected && !torrent.numPeers)
+        update('Ainda não há participantes WebRTC conectados. Aguardando uma fonte…', true)
+    })
+    torrent.on('wire', () => {
+      connected = true
+      update('Participante conectado. Recebendo os dados do torrent…')
+    })
+    torrent.on('metadata', () => update('Dados do torrent recebidos. Preparando o vídeo…'))
+  }
 }

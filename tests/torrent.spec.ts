@@ -98,7 +98,8 @@ test('WebTorrent exige consentimento, lê vídeo autorizado e desconecta', async
       })
     return r.fulfill({ json: [] })
   })
-  await page.goto('/titulo/' + item.id + '/assistir')
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Assistir', exact: true }).first().click()
   await expect(page.getByText('Aceitar e reproduzir')).toBeVisible()
   expect(downloads).toBe(0)
   expect(peers.size).toBe(0)
@@ -136,4 +137,54 @@ test('WebTorrent exige consentimento, lê vídeo autorizado e desconecta', async
   await viewer.close()
   await page.getByText('Desconectar').click()
   await expect(page.locator('video')).toHaveCount(0)
+  await expect(page.getByText('Aceitar e reproduzir')).toBeVisible()
+})
+
+test('magnet sem participantes informa a espera e permite sair', async ({ page }) => {
+  const item = catalog.find((t) => t.kind === 'filme')!
+  const url = '/webtorrent/' + 'a'.repeat(40)
+  await page.route('https://project.supabase.co/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    const player = {
+      id: 'offline',
+      provider: 'torrent',
+      url,
+      position: 0,
+      authorized: true,
+      available: true,
+      rights: 'Própria',
+      status: 'publicado',
+      quality: 'SD',
+      language: 'pt-BR',
+    }
+    return route.fulfill({
+      json: path.endsWith('/titles')
+        ? [{ ...item, main_source: url }]
+        : path.endsWith('/players')
+          ? [player]
+          : [],
+    })
+  })
+  await page.routeWebSocket('wss://tracker.openwebtorrent.com/**', (socket) =>
+    socket.onMessage((raw) => {
+      const m = JSON.parse(String(raw))
+      if (m.event !== 'stopped')
+        socket.send(
+          JSON.stringify({
+            action: 'announce',
+            info_hash: m.info_hash,
+            complete: 0,
+            incomplete: 1,
+            interval: 120,
+          }),
+        )
+    }),
+  )
+  await page.goto('/titulo/' + item.id + '/teste/assistir')
+  await page.getByText('Aceitar e reproduzir').click()
+  await expect(page.getByText(/A conexão pode levar/)).toBeVisible()
+  await expect(page.locator('video')).toBeHidden()
+  await expect(page.getByText(/Ainda não há participantes/)).toBeVisible({ timeout: 14000 })
+  await page.getByText('Desconectar').click()
+  await expect(page.getByText('Aceitar e reproduzir')).toBeVisible()
 })

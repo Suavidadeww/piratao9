@@ -61,7 +61,12 @@ export function TitleView({
   const [failed, setFailed] = useState('')
   const path = '/titulo/' + item.id
   const { device, update } = useCatalog()
-  const video = detail && (item.video || item.episodes.length > 0)
+  const video = !!(
+    item.main_source ||
+    item.video ||
+    item.playable_ids?.length ||
+    item.episodes.length
+  )
   const current =
     video &&
     device.history.find(

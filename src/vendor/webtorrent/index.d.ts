@@ -14,7 +14,10 @@ export default class WebTorrent {
       pieceLength: number
       infoHash: string
     }) => void,
-  ): unknown
+  ): {
+    on(event: 'wire' | 'trackerAnnounce' | 'metadata', callback: () => void): void
+    numPeers: number
+  }
   on(event: 'error', callback: () => void): void
   destroy(): void
   destroyed: boolean

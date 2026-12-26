@@ -111,6 +111,8 @@ function PublicRoutes() {
       {Object.keys(sections).map((p) => (
         <Route key={p} path={p} element={<Browse />} />
       ))}
+      <Route path="/titulo/:id/:slug/assistir" element={<Details mode="assistir" />} />
+      <Route path="/titulo/:id/:slug/trailer" element={<Details mode="trailer" />} />
       <Route path="/titulo/:id/:slug" element={<Details />} />
       <Route path="/titulo/:id" element={<Details />} />
       <Route path="/titulo/:id/trailer" element={<Details mode="trailer" />} />
