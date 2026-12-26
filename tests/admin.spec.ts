@@ -123,6 +123,13 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
   await page.getByRole('button', { name: 'Publicar player', exact: true }).click()
   await expect(page.getByText(/Player publicado em/)).toBeVisible()
   expect(savedLinks[2].position).toBe(1)
+  const hash = 'c'.repeat(40)
+  await links.fill('magnet:?xt=urn:btih:' + hash + '&dn=Teste')
+  await page.getByLabel('Tenho autorização para reprodução e distribuição P2P.').check()
+  await page.getByRole('button', { name: 'Publicar player', exact: true }).click()
+  await expect.poll(() => savedLinks[3]?.url).toBe('/webtorrent/' + hash)
+  expect(savedLinks[3].provider).toBe('torrent')
+  await expect(links).toHaveValue('')
   await page.setViewportSize({ width: 1280, height: 860 })
   await page.getByRole('button', { name: 'Cadastro completo', exact: true }).click()
   await expect(page.getByLabel('Destino')).toHaveValue(

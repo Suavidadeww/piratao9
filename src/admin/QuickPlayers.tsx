@@ -115,7 +115,7 @@ export default function QuickPlayers({ destination, targets, rows, busy, commit 
             rows={2}
             spellCheck={false}
             autoCapitalize="none"
-            placeholder="Cole um ou mais links, um por linha"
+            placeholder="Cole links HTTPS ou magnet, um por linha"
             value={value}
             onChange={(e) => {
               setValue(e.target.value)
@@ -139,11 +139,17 @@ export default function QuickPlayers({ destination, targets, rows, busy, commit 
             </small>
           ) : (
             <small>
-              YouTube, Vimeo, Bunny Stream, plataformas oficiais e links do Supabase Storage para
-              MP4, M3U8 ou .torrent.
+              Magnet, YouTube, Vimeo, Bunny Stream, plataformas oficiais e links do Supabase Storage
+              para MP4, M3U8 ou .torrent.
             </small>
           )}
         </div>
+        {links.some((l) => l.url.startsWith('/webtorrent/')) && (
+          <small>
+            Somente torrents públicos autorizados. Usaremos o identificador BTIH com
+            tracker.openwebtorrent.com. É preciso haver participantes WebRTC com o vídeo.
+          </small>
+        )}
         <details>
           <summary className="cursor-pointer text-sm">
             Personalizar nome, idioma e qualidade

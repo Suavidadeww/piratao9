@@ -6,9 +6,14 @@ export interface TorrentFile {
 export default class WebTorrent {
   constructor(options: Record<string, unknown>)
   add(
-    bytes: Uint8Array,
+    bytes: Uint8Array | string,
     options: Record<string, unknown>,
-    ready: (torrent: { files: TorrentFile[] }) => void,
+    ready: (torrent: {
+      files: TorrentFile[]
+      private?: boolean
+      pieceLength: number
+      infoHash: string
+    }) => void,
   ): unknown
   on(event: 'error', callback: () => void): void
   destroy(): void

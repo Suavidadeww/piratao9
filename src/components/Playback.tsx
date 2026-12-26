@@ -266,7 +266,7 @@ export function Engine({
             consent(true)
           }}
         >
-          Aceitar e conectar
+          Aceitar e reproduzir
         </button>
       </div>
     )
@@ -312,7 +312,9 @@ export function Engine({
         <div className="flex gap-3 items-center flex-wrap my-3">
           {!failed && (
             <span role="status">
-              {connecting ? 'Buscando fontes WebTorrent…' : 'WebTorrent conectado'}
+              {connecting
+                ? 'Procurando participantes e carregando o vídeo…'
+                : 'WebTorrent conectado'}
             </span>
           )}
           <button className="btn glass" onClick={() => consent(false)}>
@@ -321,7 +323,14 @@ export function Engine({
         </div>
       )}
       {failed ? (
-        <Failure />
+        provider === 'torrent' ? (
+          <p role="alert">
+            Não foi possível iniciar o torrent. Confira se há participantes WebRTC ou uma fonte
+            HTTPS ativa e se o vídeo é MP4 ou WebM. Tente outro player.
+          </p>
+        ) : (
+          <Failure />
+        )
       ) : (
         provider !== 'vimeo' && (
           <div className="flex gap-4 flex-wrap items-center text-sm muted">

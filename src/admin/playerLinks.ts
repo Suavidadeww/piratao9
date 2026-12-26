@@ -1,9 +1,12 @@
 import { allowed, providers, type Source } from '../services/sources'
 
+import { magnetPath } from '../services/magnet'
 const types = Object.keys(providers) as Source['provider'][]
 
 export function detectLink(input: string) {
   const raw = input.trim()
+  const magnet = magnetPath(raw)
+  if (magnet) return { provider: 'torrent' as const, url: magnet }
   if (!/^https:\/\//i.test(raw) || /[\s<>"'\\]/.test(raw) || raw.length > 2048) return
   let link: URL
   try {
@@ -47,7 +50,10 @@ export function parseLinks(text: string, existing: string[]) {
   text.split(/\r?\n/).forEach((line, i) => {
     if (!line.trim()) return
     const link = detectLink(line)
-    if (!link) errors.push('Linha ' + (i + 1) + ' — use um link HTTPS de um provedor aceito.')
+    if (!link)
+      errors.push(
+        'Linha ' + (i + 1) + ' — use um link HTTPS aceito ou magnet com identificador BTIH válido.',
+      )
     else if (seen.has(link.url)) errors.push('Linha ' + (i + 1) + ' — este link já foi adicionado.')
     else {
       links.push(link)

@@ -18,7 +18,7 @@ O responsável pela publicação deve confirmar direitos territoriais, permissã
 | Fonte | Formato permitido |
 | --- | --- |
 | MP4, HLS e legenda VTT | https://REF.supabase.co/storage/v1/object/public/BUCKET/arquivo.mp4 ou .m3u8 ou .vtt |
-| WebTorrent | Arquivo .torrent público de até 2 MiB ou URL HTTPS de um .torrent público do Supabase Storage |
+| WebTorrent | Link magnet público v1, arquivo .torrent público de até 2 MiB ou URL HTTPS de um .torrent público do Supabase Storage |
 | YouTube | https://www.youtube.com/watch?v=ID ou https://youtu.be/ID ou https://www.youtube-nocookie.com/embed/ID |
 | Vimeo | https://vimeo.com/ID ou https://player.vimeo.com/video/ID |
 | Bunny Stream | https://iframe.mediadelivery.net/embed/BIBLIOTECA/UUID |
@@ -32,7 +32,9 @@ Video.js carrega sob demanda para MP4 nos navegadores compatíveis. O HLS usa re
 
 Use exclusivamente vídeo com permissão explícita de compartilhamento P2P. O painel permite enviar um manifesto público ao bucket p9-torrents ao salvar uma fonte disponível e publicada. O manifesto contém metadados e referências, sem o vídeo. Não inclua dados privados. Para retirar o arquivo de circulação no Storage, remova também o objeto correspondente no bucket após desvincular todas as fontes que o utilizam.
 
-O leitor aceita torrents públicos v1 com um único MP4 ou WebM, blocos de 16 KiB a 8 MiB e codecs compatíveis com o navegador. Mantenha uma fonte ativa. O manifesto deve incluir o tracker wss://tracker.openwebtorrent.com com participantes WebRTC ou uma web seed HTTPS apontando diretamente para um MP4 ou WebM público do Supabase Storage. Outras origens são descartadas. Links magnet, trackers privados, pacotes de episódios e pares exclusivamente TCP ou UDP não são compatíveis.
+O leitor aceita torrents públicos v1 com um único MP4 ou WebM, blocos de 16 KiB a 8 MiB e codecs compatíveis com o navegador. Mantenha uma fonte ativa. O manifesto deve incluir o tracker wss://tracker.openwebtorrent.com com participantes WebRTC ou uma web seed HTTPS apontando diretamente para um MP4 ou WebM público do Supabase Storage. Outras origens são descartadas. Trackers privados, pacotes de episódios e pares exclusivamente TCP ou UDP não são compatíveis.
+
+Para magnet, cole o link completo no cadastro rápido ou escolha WebTorrent no cadastro completo. O painel extrai o identificador BTIH de 40 caracteres hexadecimais ou 32 em Base32 e salva apenas a referência interna. O leitor usa exclusivamente wss://tracker.openwebtorrent.com para localizar pares WebRTC com os metadados e o vídeo. Parâmetros extras como nome, trackers e URLs de download são descartados. Nunca cadastre torrents privados. Após o visitante aceitar, a reprodução inicia assim que houver dados. Alguns navegadores exigem um segundo toque no vídeo.
 
 O visitante escolhe se deseja participar da rede. A reprodução exige HTTPS ou localhost, service worker e transferência de ReadableStream. Se houver uma atualização da PWA pendente, use Atualizar aplicativo antes de testar. O vídeo é lido em janelas de memória, sem armazenamento offline. Ofereça uma fonte alternativa para navegadores incompatíveis. Ao atualizar a biblioteca, valide a integração com a versão usada do armazenamento em memória. A distribuição ESM de navegador do WebTorrent 3.0.21 e a licença estão em src/vendor/webtorrent.
 

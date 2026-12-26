@@ -1,3 +1,4 @@
+import { isMagnetPath, magnetPath, magnetUri } from '../services/magnet'
 import { providers } from '../services/sources'
 import { database } from '../services/client'
 import type { Records } from '../types/database'
@@ -109,7 +110,7 @@ export function fields(t: Table, titles: Title[], refs: Record<string, Options>)
       target,
       name,
       ['provider', 'Tipo', providers],
-      url,
+      ['url', 'Link HTTPS ou magnet', 'url'],
       ['language', 'Idioma'],
       ['quality', 'Qualidade'],
       ['sort_order', 'Ordem', 'number'],
@@ -224,6 +225,8 @@ export function initial(row: Row | undefined, k: string) {
     const f = ['series_id', 'movie_id', 'episode_id', 'page_path'].find((x) => row?.[x])
     return f ? f + ':' + row?.[f] : ''
   }
+  if (k === 'url' && row?.provider === 'torrent' && isMagnetPath(String(row.url)))
+    return magnetUri(String(row.url))
   if (k === 'primary') return row?.position === 0
   const defaults: Record<string, unknown> = {
     priority: 0,
@@ -259,6 +262,15 @@ export function readForm(form: HTMLFormElement, spec: Field[], table: Table) {
         ...(table === 'custom_buttons' ? { page_path: null } : {}),
         [key]: id,
       })
+    } else if (
+      table === 'players' &&
+      k === 'url' &&
+      data.get('provider') === 'torrent' &&
+      /^magnet:/i.test(value)
+    ) {
+      const path = magnetPath(value)
+      if (!path) throw Error('Informe um magnet com identificador BTIH válido.')
+      row.url = path
     } else if (k === 'primary') row.position = value ? 0 : 1
     else if (type === 'checkbox') row[k] = !!value
     else if (!value) row[k] = null

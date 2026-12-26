@@ -3,7 +3,7 @@ import Memory from 'memory-chunk-store'
 import codec from 'bencode'
 import { allowed } from './sources'
 
-const tracker = 'wss://tracker.openwebtorrent.com'
+import { isMagnetPath, magnetUri, torrentTracker as tracker } from './magnet'
 const mb = 1024 * 1024
 const decode = (v: unknown) => (v instanceof Uint8Array ? new TextDecoder().decode(v) : '')
 function list(input: unknown): string[] {
@@ -126,7 +126,8 @@ export async function playTorrent(
   if (!sw) throw Error()
   if (import.meta.env.DEV) await sw.register('/p9-dev-stream.js')
   else if (!sw.controller) await sw.register('/sw.js')
-  const data = await manifest(url, signal)
+  const magnet = isMagnetPath(url)
+  const data = magnet ? { bytes: magnetUri(url), p2p: true } : await manifest(url, signal)
   await sw.ready
   if (!sw.controller)
     await new Promise<void>((resolve) =>
@@ -136,6 +137,7 @@ export async function playTorrent(
   const id = crypto.randomUUID()
   const client = new WebTorrent({
     tracker: data.p2p ? {} : false,
+    webSeeds: !magnet,
     dht: false,
     lsd: false,
     maxConns: 12,
@@ -154,11 +156,15 @@ export async function playTorrent(
   client.add(
     data.bytes,
     { store: WindowStore, destroyStoreOnDestroy: true, storeCacheSlots: 0, deselect: true },
-    ({ files }) => {
+    ({ files, private: restricted, pieceLength, infoHash }) => {
       if (signal.aborted) return
       const file = files[0]
       const ext = file?.name.split('.').pop()?.toLowerCase()
       if (
+        restricted ||
+        (magnet && url !== '/webtorrent/' + infoHash) ||
+        pieceLength < 16384 ||
+        pieceLength > 8 * mb ||
         files.length !== 1 ||
         !file ||
         (ext !== 'webm' && ext !== 'mp4') ||
@@ -180,6 +186,8 @@ export async function playTorrent(
         { signal },
       )
       video.src = '/_p9_stream/' + id + '/' + file.length + '.' + ext
+      // Browsers may require a second tap on the native controls after discovery.
+      void video.play().catch(() => {})
     },
   )
 }

@@ -580,10 +580,11 @@ function Manager({
           {table === 'players' && (
             <p className="col-span-full muted">
               MP4, M3U8 e VTT usam URLs HTTPS de arquivos públicos do Supabase Storage. Para
-              incorporar, use YouTube, Vimeo ou Bunny Stream. WebTorrent aceita URL pública do
-              Supabase Storage de um arquivo .torrent com um vídeo MP4 ou WebM. Exige autorização
-              para distribuição P2P e uma fonte HTTPS ou tracker compatível. Para exibir a fonte,
-              marque Disponível, confirme os direitos e escolha Publicado.
+              incorporar, use YouTube, Vimeo ou Bunny Stream. WebTorrent aceita links magnet
+              públicos com BTIH ou a URL pública do Supabase Storage de um arquivo .torrent com um
+              vídeo MP4 ou WebM. Exige autorização para distribuição P2P e uma fonte HTTPS ou
+              tracker compatível. Para exibir a fonte, marque Disponível, confirme os direitos e
+              escolha Publicado.
             </p>
           )}
           {table === 'players' && torrent && (

@@ -1,16 +1,18 @@
+import { isMagnetPath } from './magnet'
 import type { Records } from '../types/database'
 import { database } from './public'
 export type Source = Records['players']
 export const providers = {
   mp4: 'MP4',
   hls: 'HLS',
-  torrent: 'WebTorrent (.torrent)',
+  torrent: 'WebTorrent (magnet ou .torrent)',
   youtube: 'YouTube',
   vimeo: 'Vimeo',
   iframe: 'Bunny Stream',
   external: 'Plataforma oficial',
 }
 export function allowed(provider: string, raw: string) {
+  if (provider === 'torrent' && isMagnetPath(raw)) return true
   if (!raw || /[\s\\<>"'@#]/.test(raw) || /%2e|%2f|%5c|\.\./i.test(raw)) return false
   try {
     const u = new URL(raw)
