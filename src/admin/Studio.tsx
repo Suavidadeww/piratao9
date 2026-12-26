@@ -30,6 +30,7 @@ import { database } from '../services/client'
 import { allowed, cleared } from '../services/sources'
 import { Engine } from '../components/Playback'
 import Importer from '../components/Importer'
+import QuickPlayers from './QuickPlayers'
 import {
   all,
   modules,
@@ -402,7 +403,7 @@ function Manager({
   const pages = Math.max(1, Math.ceil(filtered.length / 12)),
     current = Math.min(page, pages),
     visible = filtered.slice((current - 1) * 12, current * 12)
-  async function commit(fn: () => Promise<void>) {
+  async function commit(fn: () => Promise<void>, success = 'Alterações salvas.') {
     wait(true)
     tell('')
     fail('')
@@ -411,7 +412,7 @@ function Manager({
       open(undefined)
       preview(undefined)
       pick([])
-      tell('Alterações salvas.')
+      tell(success)
       reload((x) => x + 1)
       refresh()
     } catch (e) {
@@ -656,6 +657,15 @@ function Manager({
         </form>
       ) : (
         <>
+          {table === 'players' && (
+            <QuickPlayers
+              destination={destination}
+              targets={(spec.find((f) => f[0] === 'target')?.[2] as Options) ?? {}}
+              rows={rows}
+              busy={busy || loading}
+              commit={commit}
+            />
+          )}
           <div className="bar form">
             <label className="relative grow">
               <Search className="absolute left-3 top-3.5" size={18} />
@@ -702,7 +712,7 @@ function Manager({
                 }}
               >
                 <Plus size={18} />
-                Cadastrar
+                {table === 'players' ? 'Cadastro completo' : 'Cadastrar'}
               </button>
             )}
           </div>

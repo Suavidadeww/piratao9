@@ -94,6 +94,24 @@
 .studio h2 {
   margin-bottom: 16px;
 }
+.studio .quickPlayers h2,
+.studio .quickPlayers .bar {
+  margin-bottom: 0;
+}
+.studio .quickPlayers textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+.quickPlayers summary {
+  color: #d8b4fe;
+}
+.quickPlayers .bar label {
+  flex-basis: 215px;
+}
+.quickPlayers .bar button {
+  flex-grow: 1;
+  max-width: 100%;
+}
 .studio .line {
   width: 100%;
   border-bottom: 1px solid #ffffff12;

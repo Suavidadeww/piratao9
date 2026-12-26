@@ -9,7 +9,7 @@
 
 ## Players
 
-Use o atalho Players na linha do filme, série ou episódio e clique em Cadastrar. O destino já vem preenchido. Repita para adicionar outras fontes. A aba Players também permite consultar o conjunto completo.
+Use o atalho Players na linha do filme, série ou episódio. Cole um link por linha, confirme a autorização e clique em Publicar. O destino já vem preenchido. O sistema reconhece o provedor, mantém a fonte principal existente e usa o primeiro link como principal quando ainda não existe um. Para enviar um arquivo .torrent, configurar legendas, salvar rascunhos ou agendar, use Cadastro completo. A aba Players também permite consultar o conjunto completo.
 
 Escolha o filme, série ou episódio no campo Destino. Preencha nome, idioma, qualidade, ordem, tipo e URL. Informe apenas um resumo público da autorização. Nunca inclua contratos, tokens nem dados pessoais. Marque a autorização somente depois de verificar a licença. Disponível e Publicado devem estar ativos para disponibilizar a fonte. Um administrador pode testar fontes autorizadas em rascunho pelo ícone de reprodução. A seleção de Principal substitui a anterior no mesmo destino em uma transação. Se nenhuma estiver marcada, a primeira fonte disponível na ordem será selecionada.
 

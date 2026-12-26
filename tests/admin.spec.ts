@@ -23,6 +23,14 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
     created_at: new Date().toISOString(),
   }
   let current = { ...data[0] }
+  const savedLinks: {
+    url: string
+    provider: string
+    position: number
+    status: string
+    movie_id?: string
+    series_id?: string
+  }[] = []
   let allowed = false
   const publishing: boolean[] = []
   await page.route('https://project.supabase.co/**', (route) => {
@@ -50,6 +58,10 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
         publishing.push(a.publish)
         return route.fulfill({ json: { detail: 'Teste' } })
       }
+    }
+    if (path.endsWith('/players')) {
+      if (req.method() === 'POST') savedLinks.push(...req.postDataJSON())
+      return route.fulfill({ json: savedLinks.map((r, i) => ({ ...r, id: String(i) })) })
     }
     if (path.endsWith('/token'))
       return route.fulfill({
@@ -82,7 +94,7 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.setViewportSize({ width: 375, height: 800 })
   await page.locator('.studio nav').getByText('Players', { exact: true }).click()
-  await page.getByRole('button', { name: 'Cadastrar', exact: true }).click()
+  await page.getByRole('button', { name: 'Cadastro completo', exact: true }).click()
   await expect(page.getByRole('combobox', { name: 'Tipo', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
   await page.locator('.studio nav').getByText('Dashboard').click()
@@ -92,7 +104,27 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
     .getByText(current.kind === 'filme' ? 'Filmes' : 'Séries', { exact: true })
     .click()
   await page.getByRole('button', { name: 'Players de ' + current.title }).click()
-  await page.getByRole('button', { name: 'Cadastrar', exact: true }).click()
+  await page.setViewportSize({ width: 320, height: 720 })
+  const links = page.getByLabel('Link do player')
+  await links.fill('https://youtu.be/abcdefghijk?si=test\nhttps://vimeo.com/12345')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  await page.getByLabel('Tenho autorização para usar estes links.').check()
+  await page.getByRole('button', { name: 'Publicar 2 players' }).click()
+  await expect(page.getByText(/Players publicados em/)).toBeVisible()
+  expect(savedLinks.map((s) => [s.provider, s.position, s.status])).toEqual([
+    ['youtube', 0, 'publicado'],
+    ['vimeo', 1, 'publicado'],
+  ])
+  expect(savedLinks[0].movie_id ?? savedLinks[0].series_id).toBe(current.id)
+  await links.fill('https://www.youtube.com/watch?v=abcdefghijk')
+  await expect(page.getByText(/este link já foi adicionado/)).toBeVisible()
+  await links.fill('https://vimeo.com/8888')
+  await page.getByLabel('Tenho autorização para usar estes links.').check()
+  await page.getByRole('button', { name: 'Publicar player', exact: true }).click()
+  await expect(page.getByText(/Player publicado em/)).toBeVisible()
+  expect(savedLinks[2].position).toBe(1)
+  await page.setViewportSize({ width: 1280, height: 860 })
+  await page.getByRole('button', { name: 'Cadastro completo', exact: true }).click()
   await expect(page.getByLabel('Destino')).toHaveValue(
     (current.kind === 'filme' ? 'movie_id:' : 'series_id:') + current.id,
   )
