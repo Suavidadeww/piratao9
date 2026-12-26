@@ -33,7 +33,15 @@ describe('Catálogo inicial', () => {
   it('prioriza os destaques e funciona com catálogo vazio', () => {
     expect(featured(titles)[0].title).toBe('Duna: Parte Dois')
     expect(featured([])).toEqual([])
-    expect(featured(titles.filter((t) => !t.featured))).toHaveLength(1)
+    const imports = titles.slice(0, 6).map((t, i) => ({
+      ...t,
+      featured: 0,
+      created_at: new Date(2026, 0, i + 1).toISOString(),
+    }))
+    expect(featured(imports)).toEqual(imports.slice(1).reverse())
+    const pinned = { ...titles[7], featured: 1 }
+    expect(featured([pinned, ...imports]).slice(0, 2)).toEqual([pinned, imports[5]])
+    expect(selectTitles(imports, '/destaques', new URLSearchParams(), [])[0]).toEqual(imports[5])
   })
   it('preserva a ordem da lista pessoal e ignora títulos removidos', () => {
     const ids = [titles[3].id, titles[0].id]

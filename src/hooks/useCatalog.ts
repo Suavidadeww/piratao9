@@ -21,6 +21,14 @@ export function useCatalogState() {
   const local = useDevice(setMessage)
   const reload = useCallback(() => setRevision((n) => n + 1), [])
   useEffect(() => {
+    if (!('BroadcastChannel' in window)) return
+    const channel = new BroadcastChannel('piratao9:catalog')
+    channel.onmessage = () => {
+      if (location.pathname === '/') reload()
+    }
+    return () => channel.close()
+  }, [reload])
+  useEffect(() => {
     let active = true
     setStatus('loading')
     loadTitles()

@@ -377,6 +377,11 @@ export default function Admin() {
       </form>
     )
   function sync() {
+    if ('BroadcastChannel' in window) {
+      const channel = new BroadcastChannel('piratao9:catalog')
+      channel.postMessage('changed')
+      channel.close()
+    }
     reload()
     void refresh()
   }

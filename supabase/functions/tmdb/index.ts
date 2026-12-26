@@ -41,30 +41,42 @@ async function reserve(scope: string) {
   const { data } = await db.rpc('tmdb_reserve', { scope }).throwOnError()
   if (!data) throw new ApiError('Limite de requisições atingido. Aguarde um minuto.')
 }
-const get = client(env('TMDB_READ_TOKEN'), {
-  reserve: () => reserve('api'),
-  async get(key) {
-    const { data } = await db
-      .from('tmdb_cache')
-      .select('value')
-      .eq('key', key)
-      .gt('expires', new Date().toISOString())
-      .maybeSingle()
-      .throwOnError()
-    return data?.value
-  },
-  async put(key, value, ttl) {
-    await db
-      .from('tmdb_cache')
-      .upsert({ key, value, expires: new Date(Date.now() + ttl * 1000).toISOString() })
-      .throwOnError()
-  },
-})
+async function connectTMDB() {
+  let credential = env('TMDB_READ_TOKEN').trim() || env('TMDB_API_KEY').trim()
+  let usage = env('TMDB_USAGE')
+  if (!credential) {
+    const { data } = await db.rpc('tmdb_credentials').throwOnError()
+    credential = data?.tmdb_api_key ?? ''
+    usage = data?.tmdb_usage ?? ''
+  }
+  if (!credential || !['noncommercial', 'commercial-licensed'].includes(usage))
+    throw new ApiError('Configure a chave e a licença do TMDB no servidor.')
+  return client(credential, {
+    reserve: () => reserve('api'),
+    async get(key) {
+      const { data } = await db
+        .from('tmdb_cache')
+        .select('value')
+        .eq('key', key)
+        .gt('expires', new Date().toISOString())
+        .maybeSingle()
+        .throwOnError()
+      return data?.value
+    },
+    async put(key, value, ttl) {
+      await db
+        .from('tmdb_cache')
+        .upsert({ key, value, expires: new Date(Date.now() + ttl * 1000).toISOString() })
+        .throwOnError()
+    },
+  })
+}
 const explain = (e: unknown) =>
   e instanceof ApiError
     ? e.message
     : 'Falha no processamento. Verifique a configuração e as migrations.'
 async function lookup(
+  get: ReturnType<typeof client>,
   type: z.infer<typeof kind>,
   q: string,
   n: number,
@@ -85,7 +97,12 @@ async function lookup(
   }
   return result
 }
-async function run(item: z.infer<typeof job>, publish: boolean, actor_id: string | null) {
+async function run(
+  get: ReturnType<typeof client>,
+  item: z.infer<typeof job>,
+  publish: boolean,
+  actor_id: string | null,
+) {
   const source =
     'TMDB ' +
     ('feed' in item
@@ -100,7 +117,7 @@ async function run(item: z.infer<typeof job>, publish: boolean, actor_id: string
   try {
     let detail: string, total: number
     if ('feed' in item) {
-      const { items } = await lookup('movie', '', item.page, item.feed)
+      const { items } = await lookup(get, 'movie', '', item.page, item.feed)
       const jobs = items
         .map((x) => target.parse(x))
         .map((j) => ({ key: j.kind + '/' + j.id, job: j }))
@@ -184,16 +201,12 @@ Deno.serve(async (req) => {
         .throwOnError()
       return reply({ saved: true })
     }
-    if (
-      !env('TMDB_READ_TOKEN') ||
-      !['noncommercial', 'commercial-licensed'].includes(env('TMDB_USAGE'))
-    )
-      throw new ApiError('Configure o token e a licença do TMDB no servidor.')
+    const get = await connectTMDB()
     if (a.action === 'search') {
       if (!a.feed && !a.q) throw new ApiError('Informe um título ou ID.')
-      return reply(await lookup(a.kind, a.q, a.page, a.feed))
+      return reply(await lookup(get, a.kind, a.q, a.page, a.feed))
     }
-    if (a.action === 'import') return reply(await run(a.item, a.publish, actor))
+    if (a.action === 'import') return reply(await run(get, a.item, a.publish, actor))
     const cfg = await config()
     const start = Date.now()
     let done = 0
@@ -202,7 +215,7 @@ Deno.serve(async (req) => {
       const row = data[0]
       if (!row) break
       try {
-        await run(job.parse(row.job), cfg.auto_publish, null)
+        await run(get, job.parse(row.job), cfg.auto_publish, null)
         await db.from('tmdb_queue').delete().eq('key', row.key).throwOnError()
         done++
       } catch {

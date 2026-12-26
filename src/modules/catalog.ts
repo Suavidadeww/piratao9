@@ -69,7 +69,7 @@ export function selectTitles(
     history.findIndex((p) => p.id === t.id && !p.finished && playable(t, p))
   switch (path) {
     case '/destaques':
-      result.sort((a, b) => (a.featured || Infinity) - (b.featured || Infinity))
+      result.sort(byHighlight)
       break
     case '/minha-lista':
       result.sort((a, b) => list.indexOf(a.id) - list.indexOf(b.id))
@@ -106,9 +106,14 @@ export function selectTitles(
   }
   return result
 }
+function byHighlight(a: Title, b: Title) {
+  return (
+    (a.featured || Infinity) - (b.featured || Infinity) ||
+    (a.featured && b.featured ? 0 : Date.parse(b.created_at ?? '') - Date.parse(a.created_at ?? ''))
+  )
+}
 export function featured(titles: Title[]) {
-  const picks = titles.filter((t) => t.featured > 0).sort((a, b) => a.featured - b.featured)
-  return picks.length ? picks.slice(0, 5) : titles.slice(0, 1)
+  return [...titles].sort(byHighlight).slice(0, 5)
 }
 export function getGenres(titles: Title[]) {
   return [...new Set(titles.flatMap((t) => t.genres))].sort((a, b) => a.localeCompare(b, 'pt-BR'))

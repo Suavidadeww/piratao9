@@ -45,6 +45,7 @@ export const titleSchema = z.object({
   video: url.nullable(),
   episodes: z.array(z.object({ title: text, url })),
   published: z.boolean(),
+  created_at: z.iso.datetime({ offset: true }).optional(),
   status: z.enum(['rascunho', 'publicado', 'agendado', 'arquivado']).optional(),
   publish_at: z.iso.datetime({ offset: true }).nullable().optional(),
   position: z.int().nonnegative(),

@@ -25,7 +25,7 @@ export default function Importer({ refresh }: { refresh: () => void }) {
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<Kind>('movie')
   const [feed, setFeed] = useState<Feed | ''>('')
-  const [publish, setPublish] = useState(false)
+  const [publish, setPublish] = useState(true)
   const [results, setResults] = useState<Results>()
   const [selected, setSelected] = useState<number[]>([])
   const [settings, setSettings] = useState<Settings>()
@@ -87,7 +87,10 @@ export default function Importer({ refresh }: { refresh: () => void }) {
           errors.push(item.title + ' — ' + describe(e))
         }
       }
-      setMessage(ok + ' de ' + items.length + ' concluídos.')
+      const visibility = publish
+        ? 'Novos títulos publicados no site.'
+        : 'Novos títulos salvos como rascunho.'
+      setMessage(ok + ' de ' + items.length + ' concluídos.' + (ok ? ' ' + visibility : ''))
       setError(errors.join(' • '))
       setSelected([])
       if (ok) refresh()
@@ -155,7 +158,7 @@ export default function Importer({ refresh }: { refresh: () => void }) {
         </form>
         <label className="flex! items-center gap-3!">
           <input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} />
-          Publicar novos títulos desta importação
+          Publicar novos títulos na página inicial após importar
         </label>
         <div aria-live="polite">
           {busy && !message ? 'Carregando…' : message}

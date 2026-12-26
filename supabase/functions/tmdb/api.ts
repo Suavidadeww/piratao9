@@ -71,8 +71,12 @@ export function client(token: string, cache: Cache, send = fetch): RequestTMDB {
       await cache.reserve()
       let res: Response
       try {
-        res = await send('https://api.themoviedb.org/3/' + key, {
-          headers: { Authorization: 'Bearer ' + token },
+        const url = new URL('https://api.themoviedb.org/3/' + key)
+        const headers = new Headers()
+        if (/^[a-f0-9]{32}$/i.test(token)) url.searchParams.set('api_key', token)
+        else headers.set('Authorization', 'Bearer ' + token)
+        res = await send(url, {
+          headers,
           signal: AbortSignal.timeout(9000),
           redirect: 'error',
         })

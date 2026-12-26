@@ -24,6 +24,7 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
   }
   let current = { ...data[0] }
   let allowed = false
+  const publishing: boolean[] = []
   await page.route('https://project.supabase.co/**', (route) => {
     const req = route.request()
     const path = new URL(req.url()).pathname
@@ -46,7 +47,7 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
           },
         })
       if (a.action === 'import') {
-        expect(a.publish).toBe(false)
+        publishing.push(a.publish)
         return route.fulfill({ json: { detail: 'Teste' } })
       }
     }
@@ -91,7 +92,13 @@ test('login e edição administrativa com API simulada', async ({ page }) => {
   await page.getByRole('button', { name: 'Pesquisar', exact: true }).last().click()
   await page.getByText('Selecionar página').click()
   await page.getByText('Importar seleção (2)').click()
-  await expect(page.getByText('2 de 2 concluídos.')).toBeVisible()
+  await expect(page.getByText(/Novos títulos publicados no site/)).toBeVisible()
+  expect(publishing).toEqual([true, true])
+  await page.getByLabel('Publicar novos títulos na página inicial após importar').uncheck()
+  await page.getByText('Selecionar página').click()
+  await page.getByText('Importar seleção (2)').click()
+  await expect(page.getByText(/Novos títulos salvos como rascunho/)).toBeVisible()
+  expect(publishing).toEqual([true, true, false, false])
   await page.getByText('Fechar importador').click()
   await page.getByText(current.title).click()
   await page.getByLabel('Título', { exact: true }).fill('Novo nome')

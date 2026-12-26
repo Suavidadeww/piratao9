@@ -7,6 +7,31 @@ import {
   ApiError,
   type Feed,
 } from '../supabase/functions/tmdb/api'
+it('envia a chave v3 apenas ao TMDB e mantém o cache sem credenciais', async () => {
+  const secret = 'a'.repeat(32)
+  const get = client(
+    secret,
+    {
+      async get(key) {
+        expect(key).not.toContain(secret)
+      },
+      async put(key) {
+        expect(key).not.toContain(secret)
+      },
+      async reserve() {},
+    },
+    async (input, init) => {
+      const url = new URL(String(input))
+      expect(url.origin).toBe('https://api.themoviedb.org')
+      expect(url.searchParams.get('api_key')).toBe(secret)
+      expect(new Headers(init?.headers).has('authorization')).toBe(false)
+      expect(init?.redirect).toBe('error')
+      return Response.json({ id: 550 })
+    },
+  )
+  expect(await get('movie/550')).toEqual({ id: 550 })
+})
+
 function mock(handle: (url: URL) => Response) {
   const cache = new Map<string, unknown>()
   const calls: URL[] = []
